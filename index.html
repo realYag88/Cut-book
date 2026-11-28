@@ -5,13 +5,16 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>カット帳</title>
 <meta name="description" content="アニメ・映画の気に入ったカットを、作品・話数・時間・タグで記録して後から探せる帳面。">
-<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" id="tc1">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" id="tc2">
+<script>try{const t=localStorage.getItem("caprame-cutbook-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#000000);--ink:light-dark(#000000,#f5f5f5);--sub:light-dark(#737373,#a8a8a8);--line:light-dark(#dbdbdb,#262626);--field:light-dark(#efefef,#262626);--blue:#0095f6;--tag:light-dark(#00376b,#e0f1ff);--sheet:light-dark(#ffffff,#121212);--red:#ed4956}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{margin:0;height:100%}
@@ -105,7 +108,7 @@ details.more summary{font-size:13px;font-weight:600;color:var(--sub);margin:14px
 .row>*{flex:1;height:46px}
 .danger{color:var(--red)!important}
 .mi{display:flex;align-items:center;gap:12px;width:100%;height:52px;border:0;border-top:1px solid var(--line);background:none;font-size:16px;text-align:left;padding:0 4px}
-.mi:first-of-type{border-top:0}
+.mi{border-top:1px solid var(--line)}
 .cover{display:flex;gap:12px;align-items:center}
 .cover .tile{width:72px;border-radius:8px;flex:none}
 .cover .tile .nm{display:none}
@@ -113,6 +116,14 @@ details.more summary{font-size:13px;font-weight:600;color:var(--sub);margin:14px
 .txt p{margin:0 0 8px}
 #toast{position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;background:#262626;color:#fff;border-radius:10px;padding:0 6px 0 16px;min-height:44px;display:flex;align-items:center;gap:8px;font-size:14px;max-width:calc(100% - 32px);box-shadow:0 4px 14px rgba(0,0,0,.25)}
 #toast button{border:0;background:none;color:#5ab3ff;font-weight:700;height:44px;padding:0 10px}
+.sortrow{display:flex;align-items:center;gap:6px;padding:10px 12px;overflow-x:auto;scrollbar-width:none}
+.sortrow span{font-size:13px;color:var(--sub);flex:none;margin-right:2px}
+.sortrow .tp{height:30px;font-size:13px;padding:0 12px}
+.review{padding:0 16px 14px;margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.themes{display:flex;gap:6px;padding:4px 4px 12px}
+.themes button{flex:1;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:14px}
+.themes button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.mlab{font-size:13px;font-weight:600;color:var(--sub);padding:12px 4px 6px;border-top:1px solid var(--line)}
 @media(min-width:700px){.prof{padding:24px 16px 16px}.grid{gap:4px}}
 </style>
 </head>
@@ -164,7 +175,7 @@ details.more summary{font-size:13px;font-weight:600;color:var(--sub);margin:14px
   <div id="workBody"></div>
 </div>
 
-<button class="fab" id="fab"><svg class="i"><use href="#i-plus"/></svg>カットを記録</button>
+<button class="fab" id="fab"><svg class="i"><use href="#i-plus"/></svg><span id="fabL">カットを記録</span></button>
 
 <!-- カットの記録 -->
 <div class="veil" id="cutSheet" hidden>
@@ -197,15 +208,18 @@ details.more summary{font-size:13px;font-weight:600;color:var(--sub);margin:14px
 <div class="veil" id="workSheet" hidden>
   <form class="sheet" id="workForm" autocomplete="off">
     <div class="grab"></div>
-    <h3>作品を編集</h3>
-    <div class="cover"><div id="wfCover"></div><div><label class="cta alt" style="display:inline-flex;align-items:center;cursor:pointer">画像を選ぶ<input type="file" id="wfImg" accept="image/*" hidden></label> <button type="button" class="cta alt" id="wfImgDel">外す</button></div></div>
-    <p class="hint">画像は自分の端末にだけ保存されます。</p>
+    <h3 id="wfH">作品を編集</h3>
     <label class="lab" for="wfT">作品名</label><input class="in" id="wfT" required>
     <label class="lab" for="wfK">種類</label><input class="in" id="wfK" list="kinds" placeholder="TVアニメ、映画など">
     <datalist id="kinds"><option>TVアニメ</option><option>アニメ映画</option><option>OVA</option><option>CGアニメ</option><option>実写映画</option><option>ドラマ</option><option>ゲーム</option><option>MV</option></datalist>
+    <label class="lab" for="wfD">見た日</label><input class="in" id="wfD" type="date">
+    <label class="lab" for="wfR">感想</label><textarea class="in" id="wfR" rows="3" placeholder="作品全体の感想"></textarea>
     <label class="lab" for="wfU">配信ページのURL</label><input class="in" id="wfU" type="url" inputmode="url" placeholder="https://">
+    <label class="lab">カバー画像</label>
+    <div class="cover"><div id="wfCover"></div><div><label class="cta alt" style="display:inline-flex;align-items:center;cursor:pointer">画像を選ぶ<input type="file" id="wfImg" accept="image/*" hidden></label> <button type="button" class="cta alt" id="wfImgDel">外す</button></div></div>
+    <p class="hint">画像は自分の端末にだけ保存されます。</p>
     <div class="row"><button type="button" class="cta alt" id="wfCancel">閉じる</button><button type="submit" class="cta">保存</button></div>
-    <div class="row"><button type="button" class="cta alt danger" id="wfDel">作品とカットを削除</button></div>
+    <div class="row" id="wfDelRow"><button type="button" class="cta alt danger" id="wfDel">作品とカットを削除</button></div>
   </form>
 </div>
 
@@ -213,11 +227,13 @@ details.more summary{font-size:13px;font-weight:600;color:var(--sub);margin:14px
 <div class="veil" id="menuSheet" hidden>
   <div class="sheet">
     <div class="grab"></div>
+    <div class="mlab" style="border-top:0">表示</div>
+    <div class="themes" id="themes"><button type="button" data-theme-set="auto">端末に合わせる</button><button type="button" data-theme-set="light">ライト</button><button type="button" data-theme-set="dark">ダーク</button></div>
     <button class="mi" id="mExport"><svg class="i"><use href="#i-down"/></svg>データを書き出す</button>
     <label class="mi" style="cursor:pointer"><svg class="i"><use href="#i-up"/></svg>データを読み込む<input type="file" id="mImport" accept="application/json,.json" hidden></label>
     <button class="mi" id="mHelp"><svg class="i"><use href="#i-help"/></svg>使い方</button>
     <div id="helpText" class="txt" hidden>
-      <p>右下の「カットを記録」から、作品名・話数・時間・タグを入れて保存します。作品名を初めて入れると作品が追加されます。</p>
+      <p>作品一覧の「作品を登録」で作品を追加し、見た日や感想を書いておけます。作品ページの「カットを記録」から、話数・時間・タグを入れて気に入ったカットを保存します。</p>
       <p>同じ話で続けて記録するときは「保存して続ける」を押します。作品と話数が残ります。</p>
       <p>作品ページの「…」から配信ページのURLを入れると、記録から配信ページを開けます。</p>
       <p>データはこの端末のブラウザにだけ保存されます。別の端末に移すときや控えを取るときは「データを書き出す」を使います。</p>
@@ -232,7 +248,7 @@ details.more summary{font-size:13px;font-weight:600;color:var(--sub);margin:14px
 const KEY="caprame-cutbook";
 const COLORS=["#1c64d9","#d9480f","#2b8a3e","#c2255c","#0b7285","#e67700","#495057","#5f3dc4","#a61e4d","#087f5b"];
 let S={v:1,works:[],cuts:[]};
-const ui={tab:"works",q:"",tags:[],work:null,editCut:null,cutTags:[],editWork:null,cover:undefined,undo:null};
+const ui={sort:(()=>{try{return localStorage.getItem("caprame-cutbook-sort")||"recent"}catch(e){return "recent"}})(),tab:"works",q:"",tags:[],work:null,editCut:null,cutTags:[],editWork:null,cover:undefined,undo:null};
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const https=u=>{u=String(u||"").trim();return /^https:\/\/\S+$/.test(u)?u:""};
@@ -261,7 +277,9 @@ $("toastB").onclick=()=>{if(ui.undo){ui.undo();ui.undo=null}$("toast").hidden=tr
 function tileHTML(w,extra=""){const n=cutsOf(w.id).length;const inner=w.cover?`<img src="${esc(w.cover)}" alt="">`:"";return `<button type="button" class="tile" data-open="${esc(w.id)}" style="background:${w.cover?"#222":colorOf(w)}" aria-label="${esc(w.title)}">${inner}<span class="ct">${icon("film")}${n}</span><span class="nm">${esc(w.title)}</span>${extra}</button>`}
 function allTags(){const m=new Map();S.cuts.forEach(c=>(c.tags||[]).forEach(t=>m.set(t,(m.get(t)||0)+1)));return [...m.entries()].sort((a,b)=>b[1]-a[1])}
 function lastTouch(w){return Math.max(w.updatedAt||0,...cutsOf(w.id).map(c=>c.createdAt||0))}
-const worksSorted=()=>[...S.works].sort((a,b)=>lastTouch(b)-lastTouch(a));
+const worksSorted=(mode="recent")=>{const a=[...S.works];if(mode==="title")return a.sort((x,y)=>x.title.localeCompare(y.title,"ja"));if(mode==="added")return a.sort((x,y)=>(y.createdAt||0)-(x.createdAt||0));if(mode==="watched")return a.sort((x,y)=>(y.watched||"").localeCompare(x.watched||""));return a.sort((x,y)=>lastTouch(y)-lastTouch(x))};
+const SORTS=[["recent","更新順"],["added","登録順"],["title","作品名"],["watched","見た日"]];
+const fmtDay=d=>d?d.replace(/^(\d+)-0?(\d+)-0?(\d+)$/,"$1/$2/$3"):"";
 function sortCuts(a,b){return ((parseFloat(a.ep)||0)-(parseFloat(b.ep)||0))||((a.sec||0)-(b.sec||0))}
 function fmtDate(t){const d=new Date(t);return `${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}`}
 
@@ -293,29 +311,32 @@ function render(){
   $("seg").hidden=!!filtering||!S.works.length;
   document.querySelectorAll("#seg button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===ui.tab));
   const hb=$("homeBody");
-  if(!S.works.length){hb.innerHTML=`<div class="empty"><b>気に入ったカットを記録しましょう</b>作品名・話数・時間・タグを入れておけば、似たカットを作るときにすぐ探せます。<br><button type="button" class="cta" data-new>最初のカットを記録</button></div>`}
+  if(!S.works.length){hb.innerHTML=`<div class="empty"><b>見た作品を登録しましょう</b>作品ごとに、気に入ったカットを話数・時間・タグ付きで記録できます。似たカットを作るときにすぐ探せます。<br><button type="button" class="cta" data-newwork>最初の作品を登録</button></div>`}
   else if(filtering){
     const q=ui.q.trim().toLowerCase();
-    const ws=q&&!ui.tags.length?S.works.filter(w=>(w.title+" "+(w.kind||"")).toLowerCase().includes(q)):[];
+    const ws=q&&!ui.tags.length?S.works.filter(w=>(w.title+" "+(w.kind||"")+" "+(w.review||"")).toLowerCase().includes(q)):[];
     const cs=S.cuts.filter(c=>{if(ui.tags.some(t=>!(c.tags||[]).includes(t)))return false;if(!q)return true;const w=W(c.work);return [w&&w.title,c.memo,(c.tags||[]).map(t=>"#"+t).join(" "),c.ep&&`第${c.ep}話`].join(" ").toLowerCase().includes(q)}).sort((a,b)=>b.createdAt-a.createdAt);
     hb.innerHTML=(ws.length?`<p class="sec">作品</p><div class="wl">${ws.map(w=>tileHTML(w)).join("")}</div>`:"")+`<p class="sec">カット ${cs.length}件</p>`+(cs.length?cs.map(c=>cardHTML(c,true)).join(""):`<div class="empty">条件に合うカットはありません。</div>`);
   }
-  else if(ui.tab==="works"){hb.innerHTML=`<div class="grid">${worksSorted().map(w=>tileHTML(w)).join("")}</div>`}
+  else if(ui.tab==="works"){hb.innerHTML=`<div class="sortrow"><span>並び替え</span>${SORTS.map(([k,l])=>`<button type="button" class="tp" data-sort="${k}" aria-pressed="${ui.sort===k}">${l}</button>`).join("")}</div><div class="grid">${worksSorted(ui.sort).map(w=>tileHTML(w)).join("")}</div>`}
   else{const cs=[...S.cuts].sort((a,b)=>b.createdAt-a.createdAt);hb.innerHTML=cs.length?cs.map(c=>cardHTML(c,true)).join(""):`<div class="empty">まだカットがありません。</div>`}
-  renderWork();
+  renderWork();fabLabel();
 }
+function fabLabel(){$("fabL").textContent=homeAddsWork()?"作品を登録":"カットを記録"}
+function homeAddsWork(){return !ui.work&&ui.tab==="works"&&!ui.q.trim()&&!ui.tags.length}
 function renderWork(){
   const w=ui.work&&W(ui.work);
   if(!w){if(ui.work){ui.work=null;route()}return}
   $("wTitleBar").textContent=w.title;
   const cs=cutsOf(w.id).sort(sortCuts);const wu=https(w.url);
-  $("workBody").innerHTML=`<div class="whead">${tileHTML(w)}<div><h2>${esc(w.title)}</h2><p>${esc([w.kind,`カット${cs.length}件`].filter(Boolean).join("・"))}</p></div></div>
-  <div class="wbtn">${wu?`<a class="pri" href="${esc(wu)}" target="_blank" rel="noopener">${icon("play")}配信で開く</a>`:""}<button type="button" data-wedit>${wu?"編集":"配信URLを設定"}</button></div>
+  $("workBody").innerHTML=`<div class="whead">${tileHTML(w)}<div><h2>${esc(w.title)}</h2><p>${esc([w.kind,w.watched?`${fmtDay(w.watched)} に視聴`:"",`カット${cs.length}件`].filter(Boolean).join("・"))}</p></div></div>
+  ${w.review?`<p class="review">${esc(w.review)}</p>`:""}
+  <div class="wbtn">${wu?`<a class="pri" href="${esc(wu)}" target="_blank" rel="noopener">${icon("play")}配信で開く</a>`:""}<button type="button" data-wedit>作品を編集</button></div>
   ${cs.length?cs.map(c=>cardHTML(c,false)).join(""):`<div class="empty">この作品のカットはまだありません。</div>`}`;
 }
 
 /* 画面の切り替え(#w-作品ID) */
-function route(){const m=location.hash.match(/^#w-([A-Za-z0-9]+)$/);const id=m&&W(m[1])?m[1]:null;ui.work=id;$("home").hidden=!!id;$("work").hidden=!id;if(id){renderWork();window.scrollTo(0,0)}}
+function route(){const m=location.hash.match(/^#w-([A-Za-z0-9]+)$/);const id=m&&W(m[1])?m[1]:null;ui.work=id;$("home").hidden=!!id;$("work").hidden=!id;if(id){renderWork();window.scrollTo(0,0)}fabLabel()}
 window.addEventListener("hashchange",route);
 let fromHome=false;
 function openWork(id){if(location.hash!=="#w-"+id){fromHome=!ui.work;location.hash="w-"+id}else route()}
@@ -329,12 +350,15 @@ document.addEventListener("click",e=>{
   const o=e.target.closest("[data-open]");if(o){openWork(o.dataset.open);return}
   const tg=e.target.closest("[data-tag]");if(tg){ui.tags=[tg.dataset.tag];ui.q="";$("q").value="";location.hash="";render();window.scrollTo(0,0);return}
   if(e.target.closest("[data-new]")){openCut();return}
+  if(e.target.closest("[data-newwork]")){openWorkEdit(null);return}
+  const so=e.target.closest("[data-sort]");if(so){ui.sort=so.dataset.sort;try{localStorage.setItem("caprame-cutbook-sort",ui.sort)}catch(err){}render();return}
+  const th=e.target.closest("[data-theme-set]");if(th){setTheme(th.dataset.themeSet);return}
   if(e.target.closest("[data-wedit]")){openWorkEdit(ui.work);return}
   const cp=e.target.closest("[data-copy]");if(cp){const c=S.cuts.find(x=>x.id===cp.dataset.copy);if(!c)return;const w=W(c.work);const t=[w&&w.title,c.ep&&`第${c.ep}話`,c.tc].filter(Boolean).join(" ");(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast("コピーしました："+t),()=>toast(t));return}
   const ed=e.target.closest("[data-edit]");if(ed){openCut(ed.dataset.edit);return}
   const dl=e.target.closest("[data-del]");if(dl){const i=S.cuts.findIndex(x=>x.id===dl.dataset.del);if(i<0)return;const [c]=S.cuts.splice(i,1);commit();toast("カットを削除しました",()=>{S.cuts.push(c);commit()});return}
 });
-$("fab").onclick=()=>openCut();
+$("fab").onclick=()=>homeAddsWork()?openWorkEdit(null):openCut();
 $("wEditBtn").onclick=()=>openWorkEdit(ui.work);
 
 /* シート */
@@ -375,7 +399,7 @@ function saveCut(keep){
   if(rawU&&!url){toast("URLは https:// で始まるものを入れてください");return}
   if(!tc&&!memo&&!ui.cutTags.length){toast("時間・タグ・メモのどれかを入れてください");return}
   let w=S.works.find(x=>x.title.toLowerCase()===title.toLowerCase());
-  if(!w){w={id:uid(),title,kind:"",url:"",cover:null,createdAt:Date.now(),updatedAt:Date.now()};S.works.push(w)}
+  if(!w){w={id:uid(),title,kind:"",url:"",cover:null,watched:"",review:"",createdAt:Date.now(),updatedAt:Date.now()};S.works.push(w)}
   w.updatedAt=Date.now();
   const data={work:w.id,ep:$("cE").value.trim(),tc,sec:tc?secs(tc):0,tags:[...ui.cutTags],memo,url};
   if(ui.editCut){const c=S.cuts.find(x=>x.id===ui.editCut);if(c)Object.assign(c,data)}else S.cuts.push({id:uid(),createdAt:Date.now(),...data});
@@ -387,20 +411,24 @@ $("cutForm").addEventListener("submit",e=>{e.preventDefault();saveCut(false)});
 $("cNext").onclick=()=>saveCut(true);
 
 /* 作品の編集 */
-function coverPreview(){const w=W(ui.editWork);if(!w)return;$("wfCover").innerHTML=tileHTML({...w,title:$("wfT").value||w.title,cover:ui.cover===undefined?w.cover:ui.cover}).replace("data-open","data-x");$("wfImgDel").hidden=!(ui.cover===undefined?w.cover:ui.cover)}
-function openWorkEdit(id){const w=W(id);if(!w)return;ui.editWork=id;ui.cover=undefined;$("wfT").value=w.title;$("wfK").value=w.kind||"";$("wfU").value=w.url||"";$("wfDel").textContent="作品とカットを削除";$("wfDel").dataset.armed="";coverPreview();openSheet("workSheet")}
+function coverPreview(){const w=W(ui.editWork)||{id:"new",title:"",cover:null};$("wfCover").innerHTML=tileHTML({...w,title:$("wfT").value||w.title,cover:ui.cover===undefined?w.cover:ui.cover}).replace("data-open","data-x");$("wfImgDel").hidden=!(ui.cover===undefined?w.cover:ui.cover)}
+function openWorkEdit(id){const w=id?W(id):null;if(id&&!w)return;ui.editWork=w?w.id:null;ui.cover=undefined;$("wfH").textContent=w?"作品を編集":"作品を登録";$("wfDelRow").hidden=!w;$("wfT").value=w?w.title:"";$("wfK").value=w?w.kind||"":"";$("wfU").value=w?w.url||"":"";$("wfD").value=w?w.watched||"":new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);$("wfR").value=w?w.review||"":"";$("wfDel").textContent="作品とカットを削除";$("wfDel").dataset.armed="";coverPreview();openSheet("workSheet");if(!w)setTimeout(()=>$("wfT").focus(),60)}
 $("wfT").addEventListener("input",coverPreview);
 $("wfImg").addEventListener("change",()=>{const f=$("wfImg").files[0];if(!f)return;const img=new Image();const url=URL.createObjectURL(f);img.onload=()=>{const cw=360,ch=480,cv=document.createElement("canvas");cv.width=cw;cv.height=ch;const r=Math.max(cw/img.width,ch/img.height),w=img.width*r,h=img.height*r;cv.getContext("2d").drawImage(img,(cw-w)/2,(ch-h)/2,w,h);ui.cover=cv.toDataURL("image/jpeg",.8);URL.revokeObjectURL(url);coverPreview()};img.onerror=()=>toast("画像を読み込めませんでした");img.src=url;$("wfImg").value=""});
 $("wfImgDel").onclick=()=>{ui.cover=null;coverPreview()};
 $("wfCancel").onclick=()=>closeSheet("workSheet");
-$("workForm").addEventListener("submit",e=>{e.preventDefault();const w=W(ui.editWork);if(!w)return;const t=$("wfT").value.trim();if(!t)return;const dup=S.works.find(x=>x.id!==w.id&&x.title.toLowerCase()===t.toLowerCase());if(dup){toast("同じ名前の作品がすでにあります");return}const raw=$("wfU").value.trim(),u=https(raw);if(raw&&!u){toast("URLは https:// で始まるものを入れてください");return}w.title=t;w.kind=$("wfK").value.trim();w.url=u;if(ui.cover!==undefined)w.cover=ui.cover;w.updatedAt=Date.now();commit();closeSheet("workSheet");toast("保存しました")});
+$("workForm").addEventListener("submit",e=>{e.preventDefault();let w=W(ui.editWork);const isNew=!w;const t=$("wfT").value.trim();if(!t)return;const dup=S.works.find(x=>(!w||x.id!==w.id)&&x.title.toLowerCase()===t.toLowerCase());if(dup){toast("同じ名前の作品がすでにあります");return}const raw=$("wfU").value.trim(),u=https(raw);if(raw&&!u){toast("URLは https:// で始まるものを入れてください");return}if(isNew){w={id:uid(),title:t,kind:"",url:"",cover:null,watched:"",review:"",createdAt:Date.now(),updatedAt:Date.now()};S.works.push(w)}w.title=t;w.kind=$("wfK").value.trim();w.url=u;w.watched=/^\d{4}-\d{2}-\d{2}$/.test($("wfD").value)?$("wfD").value:"";w.review=$("wfR").value.trim();if(ui.cover!==undefined)w.cover=ui.cover;w.updatedAt=Date.now();commit();closeSheet("workSheet");toast(isNew?"登録しました":"保存しました");if(isNew)openWork(w.id)});
 $("wfDel").onclick=()=>{const b=$("wfDel");if(!b.dataset.armed){b.dataset.armed="1";b.textContent=`本当に削除(カット${cutsOf(ui.editWork).length}件も消えます)`;return}const w=W(ui.editWork);if(!w)return;const cs=cutsOf(w.id);S.works=S.works.filter(x=>x.id!==w.id);S.cuts=S.cuts.filter(c=>c.work!==w.id);closeSheet("workSheet");location.hash="";commit();toast("作品を削除しました",()=>{S.works.push(w);S.cuts.push(...cs);commit()})};
 
 /* メニュー */
-$("menuBtn").onclick=()=>{$("helpText").hidden=true;openSheet("menuSheet")};
+function curTheme(){try{return localStorage.getItem("caprame-cutbook-theme")||"auto"}catch(e){return "auto"}}
+function setTheme(t){try{if(t==="auto")localStorage.removeItem("caprame-cutbook-theme");else localStorage.setItem("caprame-cutbook-theme",t)}catch(e){}applyTheme()}
+function applyTheme(){const t=curTheme();if(t==="auto")delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=t;const c=t==="dark"?"#000000":t==="light"?"#ffffff":null;$("tc1").content=c||"#ffffff";$("tc2").content=c||"#000000";document.querySelectorAll("[data-theme-set]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.themeSet===t))}
+applyTheme();
+$("menuBtn").onclick=()=>{$("helpText").hidden=true;applyTheme();openSheet("menuSheet")};
 $("mHelp").onclick=()=>{$("helpText").hidden=!$("helpText").hidden};
 $("mExport").onclick=()=>{const d=new Date(),n=`cutbook-${d.getFullYear()}${String(d.getMonth()+1).padStart(2,"0")}${String(d.getDate()).padStart(2,"0")}.json`;const blob=new Blob([JSON.stringify({app:KEY,version:1,exportedAt:d.toISOString(),works:S.works,cuts:S.cuts})],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=n;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);toast("書き出しました")};
-$("mImport").addEventListener("change",async()=>{const f=$("mImport").files[0];$("mImport").value="";if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d.works)||!Array.isArray(d.cuts))throw 0;const ok=x=>x&&typeof x==="object"&&typeof x.id==="string";let nw=0,nc=0;d.works.filter(ok).forEach(x=>{const w={id:x.id,title:String(x.title||"無題"),kind:String(x.kind||""),url:https(x.url),cover:typeof x.cover==="string"&&x.cover.startsWith("data:image/")?x.cover:null,createdAt:+x.createdAt||Date.now(),updatedAt:+x.updatedAt||Date.now()};const i=S.works.findIndex(y=>y.id===w.id);if(i>=0)S.works[i]=w;else S.works.push(w);nw++});d.cuts.filter(ok).forEach(x=>{const c={id:x.id,work:String(x.work||""),ep:String(x.ep||""),tc:normTc(x.tc),sec:secs(normTc(x.tc)),tags:Array.isArray(x.tags)?x.tags.map(normTag).filter(Boolean):[],memo:String(x.memo||""),url:https(x.url),createdAt:+x.createdAt||Date.now()};if(!W(c.work))return;const i=S.cuts.findIndex(y=>y.id===c.id);if(i>=0)S.cuts[i]=c;else S.cuts.push(c);nc++});commit();closeSheet("menuSheet");toast(`作品${nw}件・カット${nc}件を読み込みました`)}catch(e){toast("このファイルは読み込めません")}});
+$("mImport").addEventListener("change",async()=>{const f=$("mImport").files[0];$("mImport").value="";if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d.works)||!Array.isArray(d.cuts))throw 0;const ok=x=>x&&typeof x==="object"&&typeof x.id==="string";let nw=0,nc=0;d.works.filter(ok).forEach(x=>{const w={id:x.id,title:String(x.title||"無題"),kind:String(x.kind||""),url:https(x.url),cover:typeof x.cover==="string"&&x.cover.startsWith("data:image/")?x.cover:null,watched:/^\d{4}-\d{2}-\d{2}$/.test(x.watched||"")?x.watched:"",review:String(x.review||""),createdAt:+x.createdAt||Date.now(),updatedAt:+x.updatedAt||Date.now()};const i=S.works.findIndex(y=>y.id===w.id);if(i>=0)S.works[i]=w;else S.works.push(w);nw++});d.cuts.filter(ok).forEach(x=>{const c={id:x.id,work:String(x.work||""),ep:String(x.ep||""),tc:normTc(x.tc),sec:secs(normTc(x.tc)),tags:Array.isArray(x.tags)?x.tags.map(normTag).filter(Boolean):[],memo:String(x.memo||""),url:https(x.url),createdAt:+x.createdAt||Date.now()};if(!W(c.work))return;const i=S.cuts.findIndex(y=>y.id===c.id);if(i>=0)S.cuts[i]=c;else S.cuts.push(c);nc++});commit();closeSheet("menuSheet");toast(`作品${nw}件・カット${nc}件を読み込みました`)}catch(e){toast("このファイルは読み込めません")}});
 
 /* 起動 */
 (async()=>{const d=await load();if(d&&Array.isArray(d.works)&&Array.isArray(d.cuts))S=d;render();route();try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}})();
