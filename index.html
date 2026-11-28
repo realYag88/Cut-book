@@ -102,6 +102,13 @@ textarea.in{resize:vertical;min-height:72px}
 .sugg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .chosen{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
 .chosen button{border:0;background:var(--ink);color:var(--bg);border-radius:999px;height:32px;padding:0 10px 0 12px;font-size:14px;display:flex;align-items:center;gap:4px}
+.lrow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:14px 0 6px}
+.lrow .lab{margin:0}
+.tidy{border:0;background:none;color:var(--blue);font-size:13px;font-weight:600;height:32px;padding:0 4px}
+.sugg .plus{width:40px;padding:0;font-size:20px;line-height:1}
+.sugg .del{border-style:dashed;color:var(--sub)}
+.sugg .del b{margin-left:6px;color:var(--red);font-weight:700}
+.sugg .used{opacity:.45}
 .addrow{display:flex;gap:8px;margin-top:8px}
 .addrow .in{flex:1}
 .addrow button{flex:none;height:44px}
@@ -213,12 +220,12 @@ details.more summary{font-size:13px;font-weight:600;color:var(--sub);margin:14px
     <div class="grab"></div>
     <h3 id="wfH">作品を編集</h3>
     <label class="lab" for="wfT">作品名</label><input class="in" id="wfT" required>
-    <label class="lab">種類</label>
+    <div class="lrow"><span class="lab">種類</span><button type="button" class="tidy" data-tidy="kind">整理</button></div>
     <div class="sugg" id="wfKs"></div>
-    <div class="addrow"><input class="in" id="wfKn" placeholder="ほかの種類を入力" enterkeyhint="done"><button type="button" class="cta alt" data-addopt="kind">追加</button></div>
-    <label class="lab">視聴方法</label>
+    <div class="addrow" id="wfKa" hidden><input class="in" id="wfKn" placeholder="種類を入力" enterkeyhint="done"><button type="button" class="cta alt" data-addopt="kind">追加</button></div>
+    <div class="lrow"><span class="lab">視聴方法</span><button type="button" class="tidy" data-tidy="via">整理</button></div>
     <div class="sugg" id="wfVs"></div>
-    <div class="addrow"><input class="in" id="wfVn" placeholder="ほかの視聴方法を入力" enterkeyhint="done"><button type="button" class="cta alt" data-addopt="via">追加</button></div>
+    <div class="addrow" id="wfVa" hidden><input class="in" id="wfVn" placeholder="視聴方法を入力" enterkeyhint="done"><button type="button" class="cta alt" data-addopt="via">追加</button></div>
     <label class="lab" for="wfD">見た日</label><input class="in" id="wfD" type="date">
     <label class="lab" for="wfR">感想</label><textarea class="in" id="wfR" rows="3" placeholder="作品全体の感想"></textarea>
     <label class="lab" for="wfU">配信ページのURL</label><input class="in" id="wfU" type="url" inputmode="url" placeholder="https://">
@@ -285,11 +292,12 @@ function tileHTML(w,extra=""){const n=cutsOf(w.id).length;const inner=w.cover?`<
 function allTags(){const m=new Map();S.cuts.forEach(c=>(c.tags||[]).forEach(t=>m.set(t,(m.get(t)||0)+1)));return [...m.entries()].sort((a,b)=>b[1]-a[1])}
 function lastTouch(w){return Math.max(w.updatedAt||0,...cutsOf(w.id).map(c=>c.createdAt||0))}
 const worksSorted=(mode="recent")=>{const a=[...S.works];if(mode==="title")return a.sort((x,y)=>x.title.localeCompare(y.title,"ja"));if(mode==="added")return a.sort((x,y)=>(y.createdAt||0)-(x.createdAt||0));if(mode==="watched")return a.sort((x,y)=>(y.watched||"").localeCompare(x.watched||""));return a.sort((x,y)=>lastTouch(y)-lastTouch(x))};
-const OPT={kind:{pre:["映画","ドラマ","アニメ"],box:"wfKs",inp:"wfKn"},via:{pre:["映画館","Netflix","Prime Video","U-NEXT","Disney+","dアニメストア","YouTube","テレビ","Blu-ray・DVD"],box:"wfVs",inp:"wfVn"}};
-const pick={kind:"",via:"",extra:{kind:[],via:[]}};
-function optList(f){const a=[...OPT[f].pre];S.works.forEach(w=>{const v=(w[f]||"").trim();if(v&&!a.includes(v))a.push(v)});pick.extra[f].forEach(v=>{if(!a.includes(v))a.push(v)});if(pick[f]&&!a.includes(pick[f]))a.push(pick[f]);return a}
-function renderOpt(f){$(OPT[f].box).innerHTML=optList(f).map(v=>`<button type="button" data-opt="${f}" data-v="${esc(v)}" aria-pressed="${pick[f]===v}">${esc(v)}</button>`).join("")}
-function addOpt(f){const i=$(OPT[f].inp),v=i.value.trim().slice(0,30);if(!v)return;if(!pick.extra[f].includes(v))pick.extra[f].push(v);pick[f]=v;i.value="";renderOpt(f)}
+const OPT={kind:{pre:["映画","ドラマ","アニメ"],box:"wfKs",inp:"wfKn",row:"wfKa"},via:{pre:["映画館","Netflix","Prime Video","U-NEXT","Disney+","dアニメストア","YouTube","テレビ","Blu-ray・DVD"],box:"wfVs",inp:"wfVn",row:"wfVa"}};
+const pick={kind:"",via:"",tidy:{kind:false,via:false}};
+function ensureOpts(){if(!S.opts||typeof S.opts!=="object")S.opts={};let changed=false;["kind","via"].forEach(f=>{if(!Array.isArray(S.opts[f])){S.opts[f]=[...OPT[f].pre];changed=true}S.works.forEach(w=>{const v=(w[f]||"").trim();if(v&&!S.opts[f].includes(v)){S.opts[f].push(v);changed=true}})});return changed}
+const optUsed=(f,v)=>pick[f]===v||S.works.some(w=>w[f]===v);
+function renderOpt(f){ensureOpts();const t=pick.tidy[f];const btns=S.opts[f].map(v=>{if(t){const u=optUsed(f,v);return u?`<button type="button" class="used" disabled title="使用中のため消せません">${esc(v)}</button>`:`<button type="button" class="del" data-delopt="${f}" data-v="${esc(v)}" aria-label="${esc(v)}を消す">${esc(v)}<b>×</b></button>`}return `<button type="button" data-opt="${f}" data-v="${esc(v)}" aria-pressed="${pick[f]===v}">${esc(v)}</button>`}).join("");$(OPT[f].box).innerHTML=btns+(t?"":`<button type="button" class="plus" data-plus="${f}" aria-label="追加">＋</button>`);document.querySelector(`[data-tidy="${f}"]`).textContent=t?"完了":"整理";if(t)$(OPT[f].row).hidden=true}
+function addOpt(f){const i=$(OPT[f].inp),v=i.value.trim().slice(0,30);if(!v)return;ensureOpts();if(!S.opts[f].includes(v))S.opts[f].push(v);pick[f]=v;i.value="";$(OPT[f].row).hidden=true;persist();renderOpt(f)}
 const SORTS=[["recent","更新順"],["added","登録順"],["title","作品名"],["watched","見た日"]];
 const fmtDay=d=>d?d.replace(/^(\d+)-0?(\d+)-0?(\d+)$/,"$1/$2/$3"):"";
 function sortCuts(a,b){return ((parseFloat(a.ep)||0)-(parseFloat(b.ep)||0))||((a.sec||0)-(b.sec||0))}
@@ -424,10 +432,16 @@ $("cNext").onclick=()=>saveCut(true);
 
 /* 作品の編集 */
 function coverPreview(){const w=W(ui.editWork)||{id:"new",title:"",cover:null};$("wfCover").innerHTML=tileHTML({...w,title:$("wfT").value||w.title,cover:ui.cover===undefined?w.cover:ui.cover}).replace("data-open","data-x");$("wfImgDel").hidden=!(ui.cover===undefined?w.cover:ui.cover)}
-function openWorkEdit(id){const w=id?W(id):null;if(id&&!w)return;ui.editWork=w?w.id:null;ui.cover=undefined;$("wfH").textContent=w?"作品を編集":"作品を登録";$("wfDelRow").hidden=!w;$("wfT").value=w?w.title:"";pick.kind=w?w.kind||"":"";pick.via=w?w.via||"":"";pick.extra={kind:[],via:[]};$("wfKn").value="";$("wfVn").value="";renderOpt("kind");renderOpt("via");$("wfU").value=w?w.url||"":"";$("wfD").value=w?w.watched||"":new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);$("wfR").value=w?w.review||"":"";$("wfDel").textContent="作品とカットを削除";$("wfDel").dataset.armed="";coverPreview();openSheet("workSheet");if(!w)setTimeout(()=>$("wfT").focus(),60)}
+function openWorkEdit(id){const w=id?W(id):null;if(id&&!w)return;ui.editWork=w?w.id:null;ui.cover=undefined;$("wfH").textContent=w?"作品を編集":"作品を登録";$("wfDelRow").hidden=!w;$("wfT").value=w?w.title:"";pick.kind=w?w.kind||"":"";pick.via=w?w.via||"":"";pick.tidy={kind:false,via:false};$("wfKn").value="";$("wfVn").value="";$("wfKa").hidden=true;$("wfVa").hidden=true;renderOpt("kind");renderOpt("via");$("wfU").value=w?w.url||"":"";$("wfD").value=w?w.watched||"":new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);$("wfR").value=w?w.review||"":"";$("wfDel").textContent="作品とカットを削除";$("wfDel").dataset.armed="";coverPreview();openSheet("workSheet");if(!w)setTimeout(()=>$("wfT").focus(),60)}
 $("wfT").addEventListener("input",coverPreview);
-$("workForm").addEventListener("click",e=>{const o=e.target.closest("[data-opt]");if(o){const f=o.dataset.opt;pick[f]=pick[f]===o.dataset.v?"":o.dataset.v;renderOpt(f);return}const a=e.target.closest("[data-addopt]");if(a)addOpt(a.dataset.addopt)});
-["kind","via"].forEach(f=>$(OPT[f].inp).addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.isComposing){e.preventDefault();addOpt(f)}}));
+$("workForm").addEventListener("click",e=>{
+  const o=e.target.closest("[data-opt]");if(o){const f=o.dataset.opt;pick[f]=pick[f]===o.dataset.v?"":o.dataset.v;renderOpt(f);return}
+  const pl=e.target.closest("[data-plus]");if(pl){const f=pl.dataset.plus;$(OPT[f].row).hidden=false;$(OPT[f].inp).focus();return}
+  const a=e.target.closest("[data-addopt]");if(a){addOpt(a.dataset.addopt);return}
+  const td=e.target.closest("[data-tidy]");if(td){const f=td.dataset.tidy;pick.tidy[f]=!pick.tidy[f];renderOpt(f);return}
+  const d=e.target.closest("[data-delopt]");if(d){const f=d.dataset.delopt,v=d.dataset.v;if(optUsed(f,v))return;S.opts[f]=S.opts[f].filter(x=>x!==v);persist();renderOpt(f)}
+});
+["kind","via"].forEach(f=>{const i=$(OPT[f].inp);i.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.isComposing){e.preventDefault();addOpt(f)}else if(e.key==="Escape"){e.stopPropagation();i.value="";$(OPT[f].row).hidden=true}});i.addEventListener("blur",()=>setTimeout(()=>{if(!i.value.trim()&&document.activeElement!==i&&!(document.activeElement&&document.activeElement.dataset&&document.activeElement.dataset.addopt===f))$(OPT[f].row).hidden=true},150))});
 $("wfImg").addEventListener("change",()=>{const f=$("wfImg").files[0];if(!f)return;const img=new Image();const url=URL.createObjectURL(f);img.onload=()=>{const cw=360,ch=480,cv=document.createElement("canvas");cv.width=cw;cv.height=ch;const r=Math.max(cw/img.width,ch/img.height),w=img.width*r,h=img.height*r;cv.getContext("2d").drawImage(img,(cw-w)/2,(ch-h)/2,w,h);ui.cover=cv.toDataURL("image/jpeg",.8);URL.revokeObjectURL(url);coverPreview()};img.onerror=()=>toast("画像を読み込めませんでした");img.src=url;$("wfImg").value=""});
 $("wfImgDel").onclick=()=>{ui.cover=null;coverPreview()};
 $("wfCancel").onclick=()=>closeSheet("workSheet");
@@ -441,11 +455,11 @@ function applyTheme(){const t=curTheme();if(t==="auto")delete document.documentE
 applyTheme();
 $("menuBtn").onclick=()=>{$("helpText").hidden=true;applyTheme();openSheet("menuSheet")};
 $("mHelp").onclick=()=>{$("helpText").hidden=!$("helpText").hidden};
-$("mExport").onclick=()=>{const d=new Date(),n=`cutbook-${d.getFullYear()}${String(d.getMonth()+1).padStart(2,"0")}${String(d.getDate()).padStart(2,"0")}.json`;const blob=new Blob([JSON.stringify({app:KEY,version:1,exportedAt:d.toISOString(),works:S.works,cuts:S.cuts})],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=n;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);toast("書き出しました")};
-$("mImport").addEventListener("change",async()=>{const f=$("mImport").files[0];$("mImport").value="";if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d.works)||!Array.isArray(d.cuts))throw 0;const ok=x=>x&&typeof x==="object"&&typeof x.id==="string";let nw=0,nc=0;d.works.filter(ok).forEach(x=>{const w={id:x.id,title:String(x.title||"無題"),kind:String(x.kind||"").slice(0,30),via:String(x.via||"").slice(0,30),url:https(x.url),cover:typeof x.cover==="string"&&x.cover.startsWith("data:image/")?x.cover:null,watched:/^\d{4}-\d{2}-\d{2}$/.test(x.watched||"")?x.watched:"",review:String(x.review||""),createdAt:+x.createdAt||Date.now(),updatedAt:+x.updatedAt||Date.now()};const i=S.works.findIndex(y=>y.id===w.id);if(i>=0)S.works[i]=w;else S.works.push(w);nw++});d.cuts.filter(ok).forEach(x=>{const c={id:x.id,work:String(x.work||""),ep:String(x.ep||""),tc:normTc(x.tc),sec:secs(normTc(x.tc)),tags:Array.isArray(x.tags)?x.tags.map(normTag).filter(Boolean):[],memo:String(x.memo||""),url:https(x.url),createdAt:+x.createdAt||Date.now()};if(!W(c.work))return;const i=S.cuts.findIndex(y=>y.id===c.id);if(i>=0)S.cuts[i]=c;else S.cuts.push(c);nc++});commit();closeSheet("menuSheet");toast(`作品${nw}件・カット${nc}件を読み込みました`)}catch(e){toast("このファイルは読み込めません")}});
+$("mExport").onclick=()=>{const d=new Date(),n=`cutbook-${d.getFullYear()}${String(d.getMonth()+1).padStart(2,"0")}${String(d.getDate()).padStart(2,"0")}.json`;const blob=new Blob([JSON.stringify({app:KEY,version:1,exportedAt:d.toISOString(),works:S.works,cuts:S.cuts,opts:S.opts})],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=n;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);toast("書き出しました")};
+$("mImport").addEventListener("change",async()=>{const f=$("mImport").files[0];$("mImport").value="";if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d.works)||!Array.isArray(d.cuts))throw 0;const ok=x=>x&&typeof x==="object"&&typeof x.id==="string";let nw=0,nc=0;d.works.filter(ok).forEach(x=>{const w={id:x.id,title:String(x.title||"無題"),kind:String(x.kind||"").slice(0,30),via:String(x.via||"").slice(0,30),url:https(x.url),cover:typeof x.cover==="string"&&x.cover.startsWith("data:image/")?x.cover:null,watched:/^\d{4}-\d{2}-\d{2}$/.test(x.watched||"")?x.watched:"",review:String(x.review||""),createdAt:+x.createdAt||Date.now(),updatedAt:+x.updatedAt||Date.now()};const i=S.works.findIndex(y=>y.id===w.id);if(i>=0)S.works[i]=w;else S.works.push(w);nw++});d.cuts.filter(ok).forEach(x=>{const c={id:x.id,work:String(x.work||""),ep:String(x.ep||""),tc:normTc(x.tc),sec:secs(normTc(x.tc)),tags:Array.isArray(x.tags)?x.tags.map(normTag).filter(Boolean):[],memo:String(x.memo||""),url:https(x.url),createdAt:+x.createdAt||Date.now()};if(!W(c.work))return;const i=S.cuts.findIndex(y=>y.id===c.id);if(i>=0)S.cuts[i]=c;else S.cuts.push(c);nc++});if(d.opts&&typeof d.opts==="object"){ensureOpts();["kind","via"].forEach(f=>{(Array.isArray(d.opts[f])?d.opts[f]:[]).forEach(v=>{v=String(v||"").trim().slice(0,30);if(v&&!S.opts[f].includes(v))S.opts[f].push(v)})})}ensureOpts();commit();closeSheet("menuSheet");toast(`作品${nw}件・カット${nc}件を読み込みました`)}catch(e){toast("このファイルは読み込めません")}});
 
 /* 起動 */
-(async()=>{const d=await load();if(d&&Array.isArray(d.works)&&Array.isArray(d.cuts))S=d;render();route();try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}})();
+(async()=>{const d=await load();if(d&&Array.isArray(d.works)&&Array.isArray(d.cuts))S=d;if(ensureOpts())persist();render();route();try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}})();
 if("serviceWorker" in navigator&&location.protocol==="https:")window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 }
 </script>
