@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>カット帳</title>
+<meta name="description" content="アニメ・映画の気に入ったカットを、作品・話数・時間・タグで記録して後から探せる帳面。">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#000000);--ink:light-dark(#000000,#f5f5f5);--sub:light-dark(#737373,#a8a8a8);--line:light-dark(#dbdbdb,#262626);--field:light-dark(#efefef,#262626);--blue:#0095f6;--tag:light-dark(#00376b,#e0f1ff);--sheet:light-dark(#ffffff,#121212);--red:#ed4956}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP","Segoe UI",Meiryo,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.page{max-width:640px;margin:0 auto;padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+.bar{position:sticky;top:0;z-index:10;background:var(--bg);display:flex;align-items:center;gap:8px;height:calc(56px + env(safe-area-inset-top));padding:env(safe-area-inset-top) max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left));border-bottom:1px solid var(--line)}
+.bar h1{font-size:22px;font-weight:700;letter-spacing:-.02em;margin:0 auto 0 4px}
+.bar .t{font-size:17px;font-weight:700;margin:0 auto 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ib{width:44px;height:44px;display:grid;place-items:center;border:0;background:none;border-radius:50%;flex:none}
+.ib:active{opacity:.5}
+.prof{padding:16px}
+.stats{display:flex;gap:28px;margin-bottom:14px}
+.stats div{display:flex;flex-direction:column;line-height:1.2}
+.stats b{font-size:18px;font-variant-numeric:tabular-nums}
+.stats span{font-size:13px;color:var(--sub)}
+.search{display:flex;align-items:center;gap:8px;background:var(--field);border-radius:10px;padding:0 12px;height:40px}
+.search svg{width:18px;height:18px;color:var(--sub)}
+.search input{flex:1;border:0;background:none;outline:0;font-size:16px;height:100%}
+.tagrow{display:flex;gap:8px;overflow-x:auto;padding:12px 16px 4px;scrollbar-width:none}
+.tagrow::-webkit-scrollbar{display:none}
+.tp{flex:none;border:1px solid var(--line);background:var(--bg);border-radius:999px;height:34px;padding:0 14px;font-size:14px;white-space:nowrap}
+.tp[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tp small{color:var(--sub);margin-left:5px}
+.tp[aria-pressed=true] small{color:inherit;opacity:.7}
+.seg{display:flex;border-top:1px solid var(--line);margin-top:12px}
+.seg button{flex:1;height:46px;border:0;background:none;color:var(--sub);display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px;font-weight:600;border-top:1px solid transparent;margin-top:-1px}
+.seg button[aria-selected=true]{color:var(--ink);border-top-color:var(--ink)}
+.seg svg{width:18px;height:18px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px}
+.tile{position:relative;aspect-ratio:3/4;border:0;padding:0;overflow:hidden;background:#333;color:#fff;text-align:left;display:block;width:100%}
+.tile img{width:100%;height:100%;object-fit:cover;display:block}
+.tile .nm{position:absolute;inset:auto 0 0 0;padding:28px 9px 9px;font-weight:700;font-size:14px;line-height:1.3;background:linear-gradient(transparent,rgba(0,0,0,.55));display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.tile .ct{position:absolute;top:7px;right:7px;display:flex;align-items:center;gap:3px;font-size:12px;font-weight:700;text-shadow:0 1px 2px rgba(0,0,0,.5)}
+.tile .ct svg{width:15px;height:15px;stroke-width:2.2}
+.tile:active{opacity:.8}
+.empty{padding:56px 24px;text-align:center;color:var(--sub)}
+.empty b{display:block;color:var(--ink);font-size:20px;margin-bottom:6px}
+.empty .cta{margin-top:18px}
+.cta{border:0;background:var(--blue);color:#fff;font-weight:600;border-radius:10px;height:44px;padding:0 20px}
+.cta.alt{background:var(--field);color:var(--ink)}
+.sec{font-size:13px;font-weight:600;color:var(--sub);padding:16px 16px 6px;margin:0}
+.wl{display:flex;gap:10px;overflow-x:auto;padding:4px 16px 8px;scrollbar-width:none}
+.wl .tile{width:92px;flex:none;border-radius:8px}
+.wl .tile .nm{font-size:12px;padding:20px 7px 7px}
+.whead{display:flex;gap:16px;padding:16px;align-items:center}
+.whead .tile{width:88px;flex:none;border-radius:10px}
+.whead .tile .nm{display:none}
+.whead h2{font-size:20px;line-height:1.25;margin:0;overflow-wrap:anywhere}
+.whead p{margin:2px 0 0;color:var(--sub);font-size:14px}
+.wbtn{display:flex;gap:8px;padding:0 16px 14px}
+.wbtn>*{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;height:36px;border-radius:8px;border:0;background:var(--field);color:var(--ink);font-weight:600;font-size:14px;text-decoration:none}
+.wbtn .pri{background:var(--blue);color:#fff}
+.card{border-top:1px solid var(--line);padding:14px 16px 6px}
+.card .wn{display:block;border:0;background:none;padding:0;font-weight:600;font-size:14px;margin-bottom:2px;text-align:left}
+.pos{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.pos .ep{font-weight:600;font-size:15px}
+.pos .tc{font-size:26px;font-weight:700;letter-spacing:-.01em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.memo{margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.tags{margin:4px 0 0;display:flex;flex-wrap:wrap;gap:2px 10px}
+.tags button{border:0;background:none;padding:0;color:var(--tag);font-size:15px}
+.acts{display:flex;align-items:center;gap:2px;margin:6px -10px 0}
+.acts a,.acts button{width:44px;height:44px;display:grid;place-items:center;border:0;background:none;color:var(--ink);border-radius:50%}
+.acts .sp{flex:1}
+.acts .dt{width:auto;padding:0 10px;color:var(--sub);font-size:12px}
+.fab{position:fixed;right:max(18px,env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));z-index:20;height:52px;border-radius:26px;border:0;background:var(--blue);color:#fff;font-weight:700;display:flex;align-items:center;gap:6px;padding:0 20px 0 16px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.fab svg{stroke-width:2.4}
+.veil{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--sheet);width:100%;max-width:560px;max-height:92%;overflow-y:auto;border-radius:16px 16px 0 0;padding:8px 16px calc(20px + env(safe-area-inset-bottom));animation:up .22s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+@media(prefers-reduced-motion:reduce){.sheet{animation:none}}
+@media(min-width:700px){.veil{align-items:center}.sheet{border-radius:16px;max-height:86%}}
+.grab{width:36px;height:4px;border-radius:2px;background:var(--line);margin:4px auto 10px}
+.sheet h3{font-size:16px;text-align:center;margin:0 0 10px}
+.lab{display:block;font-size:13px;font-weight:600;color:var(--sub);margin:14px 0 6px}
+.in{width:100%;border:1px solid var(--line);background:var(--field);border-radius:10px;padding:10px 12px;min-height:44px;font-size:16px;outline:0}
+.in:focus{border-color:var(--sub)}
+textarea.in{resize:vertical;min-height:72px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:10px}
+.tcin{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;padding-block:6px}
+.sugg{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.sugg button{border:1px solid var(--line);background:var(--bg);border-radius:999px;height:32px;padding:0 12px;font-size:14px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sugg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chosen{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.chosen button{border:0;background:var(--ink);color:var(--bg);border-radius:999px;height:32px;padding:0 10px 0 12px;font-size:14px;display:flex;align-items:center;gap:4px}
+.hint{font-size:12px;color:var(--sub);margin:6px 0 0}
+details.more summary{font-size:13px;font-weight:600;color:var(--sub);margin:14px 0 6px;cursor:pointer;min-height:24px}
+.row{display:flex;gap:8px;margin-top:18px}
+.row>*{flex:1;height:46px}
+.danger{color:var(--red)!important}
+.mi{display:flex;align-items:center;gap:12px;width:100%;height:52px;border:0;border-top:1px solid var(--line);background:none;font-size:16px;text-align:left;padding:0 4px}
+.mi:first-of-type{border-top:0}
+.cover{display:flex;gap:12px;align-items:center}
+.cover .tile{width:72px;border-radius:8px;flex:none}
+.cover .tile .nm{display:none}
+.txt{font-size:14px;color:var(--sub);line-height:1.7}
+.txt p{margin:0 0 8px}
+#toast{position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;background:#262626;color:#fff;border-radius:10px;padding:0 6px 0 16px;min-height:44px;display:flex;align-items:center;gap:8px;font-size:14px;max-width:calc(100% - 32px);box-shadow:0 4px 14px rgba(0,0,0,.25)}
+#toast button{border:0;background:none;color:#5ab3ff;font-weight:700;height:44px;padding:0 10px}
+@media(min-width:700px){.prof{padding:24px 16px 16px}.grid{gap:4px}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="M9.2 3.5v17M14.8 3.5v17M3.5 9.2h17M3.5 14.8h17"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><rect x="3.5" y="4" width="17" height="16" rx="2"/><path d="M3.5 9h17M8 4v5M13 4v5M18 4v5"/></symbol>
+  <symbol id="i-film" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M10 9.5l4.5 2.5-4.5 2.5z"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l5.5 3.5-5.5 3.5z"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 15V4M7 9l5-5 5 5M5 20h14"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.5v.4M12 17h.01"/></symbol>
+</svg>
+
+<!-- ホーム -->
+<div id="home" class="page">
+  <header class="bar">
+    <h1>カット帳</h1>
+    <button class="ib" id="menuBtn" aria-label="メニュー"><svg class="i"><use href="#i-more"/></svg></button>
+  </header>
+  <section class="prof">
+    <div class="stats"><div><b id="sW">0</b><span>作品</span></div><div><b id="sC">0</b><span>カット</span></div><div><b id="sT">0</b><span>タグ</span></div></div>
+    <label class="search"><svg class="i"><use href="#i-search"/></svg><input id="q" type="search" placeholder="作品・タグ・メモで検索" aria-label="検索"></label>
+  </section>
+  <div id="tagrow" class="tagrow"></div>
+  <div id="seg" class="seg" role="tablist">
+    <button role="tab" data-tab="works" aria-selected="true"><svg class="i"><use href="#i-grid"/></svg>作品</button>
+    <button role="tab" data-tab="cuts" aria-selected="false"><svg class="i"><use href="#i-list"/></svg>カット</button>
+  </div>
+  <div id="homeBody"></div>
+</div>
+
+<!-- 作品ページ -->
+<div id="work" class="page" hidden>
+  <header class="bar">
+    <button class="ib" id="backBtn" aria-label="戻る"><svg class="i"><use href="#i-back"/></svg></button>
+    <span class="t" id="wTitleBar"></span>
+    <button class="ib" id="wEditBtn" aria-label="作品を編集"><svg class="i"><use href="#i-more"/></svg></button>
+  </header>
+  <div id="workBody"></div>
+</div>
+
+<button class="fab" id="fab"><svg class="i"><use href="#i-plus"/></svg>カットを記録</button>
+
+<!-- カットの記録 -->
+<div class="veil" id="cutSheet" hidden>
+  <form class="sheet" id="cutForm" autocomplete="off">
+    <div class="grab"></div>
+    <h3 id="cutTitle">カットを記録</h3>
+    <label class="lab" for="cW">作品</label>
+    <input class="in" id="cW" placeholder="作品名を入力" enterkeyhint="next">
+    <div class="sugg" id="cWs"></div>
+    <div class="two">
+      <div><label class="lab" for="cE">話数</label><input class="in" id="cE" inputmode="numeric" placeholder="例：3" enterkeyhint="next"></div>
+      <div><label class="lab" for="cT">時間</label><input class="in tcin" id="cT" inputmode="numeric" placeholder="12:34" enterkeyhint="next"></div>
+    </div>
+    <p class="hint">時間は数字だけでOKです(1234 → 12:34、10203 → 1:02:03)。</p>
+    <label class="lab" for="cG">タグ</label>
+    <div class="chosen" id="cGc"></div>
+    <input class="in" id="cG" placeholder="入力してEnterで追加" enterkeyhint="done">
+    <div class="sugg" id="cGs"></div>
+    <label class="lab" for="cM">メモ</label>
+    <textarea class="in" id="cM" rows="2" placeholder="どこが良かったか"></textarea>
+    <details class="more" id="cMore"><summary>動画のURL(YouTubeなら時間付きで開きます)</summary><input class="in" id="cU" type="url" inputmode="url" placeholder="https://"></details>
+    <div class="row">
+      <button type="button" class="cta alt" id="cNext">保存して続ける</button>
+      <button type="submit" class="cta" id="cSave">保存</button>
+    </div>
+  </form>
+</div>
+
+<!-- 作品の編集 -->
+<div class="veil" id="workSheet" hidden>
+  <form class="sheet" id="workForm" autocomplete="off">
+    <div class="grab"></div>
+    <h3>作品を編集</h3>
+    <div class="cover"><div id="wfCover"></div><div><label class="cta alt" style="display:inline-flex;align-items:center;cursor:pointer">画像を選ぶ<input type="file" id="wfImg" accept="image/*" hidden></label> <button type="button" class="cta alt" id="wfImgDel">外す</button></div></div>
+    <p class="hint">画像は自分の端末にだけ保存されます。</p>
+    <label class="lab" for="wfT">作品名</label><input class="in" id="wfT" required>
+    <label class="lab" for="wfK">種類</label><input class="in" id="wfK" list="kinds" placeholder="TVアニメ、映画など">
+    <datalist id="kinds"><option>TVアニメ</option><option>アニメ映画</option><option>OVA</option><option>CGアニメ</option><option>実写映画</option><option>ドラマ</option><option>ゲーム</option><option>MV</option></datalist>
+    <label class="lab" for="wfU">配信ページのURL</label><input class="in" id="wfU" type="url" inputmode="url" placeholder="https://">
+    <div class="row"><button type="button" class="cta alt" id="wfCancel">閉じる</button><button type="submit" class="cta">保存</button></div>
+    <div class="row"><button type="button" class="cta alt danger" id="wfDel">作品とカットを削除</button></div>
+  </form>
+</div>
+
+<!-- メニュー -->
+<div class="veil" id="menuSheet" hidden>
+  <div class="sheet">
+    <div class="grab"></div>
+    <button class="mi" id="mExport"><svg class="i"><use href="#i-down"/></svg>データを書き出す</button>
+    <label class="mi" style="cursor:pointer"><svg class="i"><use href="#i-up"/></svg>データを読み込む<input type="file" id="mImport" accept="application/json,.json" hidden></label>
+    <button class="mi" id="mHelp"><svg class="i"><use href="#i-help"/></svg>使い方</button>
+    <div id="helpText" class="txt" hidden>
+      <p>右下の「カットを記録」から、作品名・話数・時間・タグを入れて保存します。作品名を初めて入れると作品が追加されます。</p>
+      <p>同じ話で続けて記録するときは「保存して続ける」を押します。作品と話数が残ります。</p>
+      <p>作品ページの「…」から配信ページのURLを入れると、記録から配信ページを開けます。</p>
+      <p>データはこの端末のブラウザにだけ保存されます。別の端末に移すときや控えを取るときは「データを書き出す」を使います。</p>
+    </div>
+  </div>
+</div>
+
+<div id="toast" hidden role="status"><span id="toastT"></span><button id="toastB" hidden>元に戻す</button></div>
+
+<script>
+{
+const KEY="caprame-cutbook";
+const COLORS=["#1c64d9","#d9480f","#2b8a3e","#c2255c","#0b7285","#e67700","#495057","#5f3dc4","#a61e4d","#087f5b"];
+let S={v:1,works:[],cuts:[]};
+const ui={tab:"works",q:"",tags:[],work:null,editCut:null,cutTags:[],editWork:null,cover:undefined,undo:null};
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const https=u=>{u=String(u||"").trim();return /^https:\/\/\S+$/.test(u)?u:""};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const icon=n=>`<svg class="i"><use href="#i-${n}"/></svg>`;
+function normTc(v){const d=String(v||"").replace(/\D/g,"");if(!d)return "";if(d.length<=2)return "0:"+d.padStart(2,"0");const s=d.slice(-2),m=d.slice(-4,-2),h=d.slice(0,-4);return h?`${+h}:${m.padStart(2,"0")}:${s}`:`${+m}:${s}`}
+const secs=tc=>String(tc||"").split(":").reduce((a,x)=>a*60+(+x||0),0);
+function withT(u,tc){if(!tc||!/youtube\.com|youtu\.be/.test(u))return u;try{const x=new URL(u);x.searchParams.set("t",secs(tc)+"s");return x.toString()}catch(e){return u}}
+const normTag=t=>String(t||"").replace(/^#+/,"").replace(/[\s,、#]+/g,"").slice(0,30);
+const W=id=>S.works.find(w=>w.id===id);
+const cutsOf=id=>S.cuts.filter(c=>c.work===id);
+function colorOf(w){const i=[...S.works].sort((a,b)=>(a.createdAt||0)-(b.createdAt||0)).findIndex(x=>x.id===w.id);return COLORS[(i<0?S.works.length:i)%COLORS.length]}
+
+/* 保存(IndexedDB、使えなければ localStorage) */
+function idb(){return new Promise((res,rej)=>{const r=indexedDB.open(KEY,1);r.onupgradeneeded=()=>r.result.createObjectStore("kv");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+let dbp=null;
+async function load(){try{dbp=dbp||idb();const db=await dbp;const v=await new Promise((res,rej)=>{const q=db.transaction("kv").objectStore("kv").get("state");q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)});if(v)return v}catch(e){dbp=null}try{return JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){return null}}
+let saveQ=Promise.resolve();
+function persist(){const data=JSON.parse(JSON.stringify(S));saveQ=saveQ.then(async()=>{try{if(!dbp)throw 0;const db=await dbp;await new Promise((res,rej)=>{const t=db.transaction("kv","readwrite");t.objectStore("kv").put(data,"state");t.oncomplete=res;t.onerror=()=>rej(t.error)})}catch(e){try{localStorage.setItem(KEY,JSON.stringify(data))}catch(err){toast("保存できませんでした。端末の空き容量を確認してください。")}}})}
+function commit(){persist();render()}
+
+/* 小物 */
+let tT;
+function toast(t,undo){$("toastT").textContent=t;$("toastB").hidden=!undo;ui.undo=undo||null;$("toast").hidden=false;clearTimeout(tT);tT=setTimeout(()=>{$("toast").hidden=true;ui.undo=null},undo?6000:2400)}
+$("toastB").onclick=()=>{if(ui.undo){ui.undo();ui.undo=null}$("toast").hidden=true};
+function tileHTML(w,extra=""){const n=cutsOf(w.id).length;const inner=w.cover?`<img src="${esc(w.cover)}" alt="">`:"";return `<button type="button" class="tile" data-open="${esc(w.id)}" style="background:${w.cover?"#222":colorOf(w)}" aria-label="${esc(w.title)}">${inner}<span class="ct">${icon("film")}${n}</span><span class="nm">${esc(w.title)}</span>${extra}</button>`}
+function allTags(){const m=new Map();S.cuts.forEach(c=>(c.tags||[]).forEach(t=>m.set(t,(m.get(t)||0)+1)));return [...m.entries()].sort((a,b)=>b[1]-a[1])}
+function lastTouch(w){return Math.max(w.updatedAt||0,...cutsOf(w.id).map(c=>c.createdAt||0))}
+const worksSorted=()=>[...S.works].sort((a,b)=>lastTouch(b)-lastTouch(a));
+function sortCuts(a,b){return ((parseFloat(a.ep)||0)-(parseFloat(b.ep)||0))||((a.sec||0)-(b.sec||0))}
+function fmtDate(t){const d=new Date(t);return `${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}`}
+
+function cardHTML(c,showWork){
+  const w=W(c.work)||{title:"(不明な作品)"};const wu=https(w.url),cu=https(c.url);
+  return `<article class="card">
+  ${showWork?`<button type="button" class="wn" data-open="${esc(c.work)}">${esc(w.title)}</button>`:""}
+  <div class="pos">${c.ep?`<span class="ep">第${esc(c.ep)}話</span>`:""}${c.tc?`<span class="tc">${esc(c.tc)}</span>`:""}</div>
+  ${c.memo?`<p class="memo">${esc(c.memo)}</p>`:""}
+  ${(c.tags||[]).length?`<div class="tags">${c.tags.map(t=>`<button type="button" data-tag="${esc(t)}">#${esc(t)}</button>`).join("")}</div>`:""}
+  <div class="acts">
+    ${wu?`<a href="${esc(wu)}" target="_blank" rel="noopener" aria-label="配信ページを開く" title="配信ページを開く">${icon("play")}</a>`:""}
+    ${cu?`<a href="${esc(withT(cu,c.tc))}" target="_blank" rel="noopener" aria-label="動画を開く" title="動画を開く">${icon("link")}</a>`:""}
+    <button type="button" data-copy="${esc(c.id)}" aria-label="場所をコピー" title="場所をコピー">${icon("copy")}</button>
+    <button type="button" data-edit="${esc(c.id)}" aria-label="編集" title="編集">${icon("edit")}</button>
+    <button type="button" data-del="${esc(c.id)}" aria-label="削除" title="削除">${icon("trash")}</button>
+    <span class="sp"></span><span class="dt">${fmtDate(c.createdAt)}</span>
+  </div></article>`;
+}
+
+/* 表示 */
+function render(){
+  const tags=allTags();
+  $("sW").textContent=S.works.length;$("sC").textContent=S.cuts.length;$("sT").textContent=tags.length;
+  ui.tags=ui.tags.filter(t=>tags.some(x=>x[0]===t));
+  $("tagrow").innerHTML=tags.map(([t,n])=>`<button type="button" class="tp" data-ftag="${esc(t)}" aria-pressed="${ui.tags.includes(t)}">#${esc(t)}<small>${n}</small></button>`).join("");
+  $("tagrow").hidden=!tags.length;
+  const filtering=ui.q.trim()||ui.tags.length;
+  $("seg").hidden=!!filtering||!S.works.length;
+  document.querySelectorAll("#seg button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===ui.tab));
+  const hb=$("homeBody");
+  if(!S.works.length){hb.innerHTML=`<div class="empty"><b>気に入ったカットを記録しましょう</b>作品名・話数・時間・タグを入れておけば、似たカットを作るときにすぐ探せます。<br><button type="button" class="cta" data-new>最初のカットを記録</button></div>`}
+  else if(filtering){
+    const q=ui.q.trim().toLowerCase();
+    const ws=q&&!ui.tags.length?S.works.filter(w=>(w.title+" "+(w.kind||"")).toLowerCase().includes(q)):[];
+    const cs=S.cuts.filter(c=>{if(ui.tags.some(t=>!(c.tags||[]).includes(t)))return false;if(!q)return true;const w=W(c.work);return [w&&w.title,c.memo,(c.tags||[]).map(t=>"#"+t).join(" "),c.ep&&`第${c.ep}話`].join(" ").toLowerCase().includes(q)}).sort((a,b)=>b.createdAt-a.createdAt);
+    hb.innerHTML=(ws.length?`<p class="sec">作品</p><div class="wl">${ws.map(w=>tileHTML(w)).join("")}</div>`:"")+`<p class="sec">カット ${cs.length}件</p>`+(cs.length?cs.map(c=>cardHTML(c,true)).join(""):`<div class="empty">条件に合うカットはありません。</div>`);
+  }
+  else if(ui.tab==="works"){hb.innerHTML=`<div class="grid">${worksSorted().map(w=>tileHTML(w)).join("")}</div>`}
+  else{const cs=[...S.cuts].sort((a,b)=>b.createdAt-a.createdAt);hb.innerHTML=cs.length?cs.map(c=>cardHTML(c,true)).join(""):`<div class="empty">まだカットがありません。</div>`}
+  renderWork();
+}
+function renderWork(){
+  const w=ui.work&&W(ui.work);
+  if(!w){if(ui.work){ui.work=null;route()}return}
+  $("wTitleBar").textContent=w.title;
+  const cs=cutsOf(w.id).sort(sortCuts);const wu=https(w.url);
+  $("workBody").innerHTML=`<div class="whead">${tileHTML(w)}<div><h2>${esc(w.title)}</h2><p>${esc([w.kind,`カット${cs.length}件`].filter(Boolean).join("・"))}</p></div></div>
+  <div class="wbtn">${wu?`<a class="pri" href="${esc(wu)}" target="_blank" rel="noopener">${icon("play")}配信で開く</a>`:""}<button type="button" data-wedit>${wu?"編集":"配信URLを設定"}</button></div>
+  ${cs.length?cs.map(c=>cardHTML(c,false)).join(""):`<div class="empty">この作品のカットはまだありません。</div>`}`;
+}
+
+/* 画面の切り替え(#w-作品ID) */
+function route(){const m=location.hash.match(/^#w-([A-Za-z0-9]+)$/);const id=m&&W(m[1])?m[1]:null;ui.work=id;$("home").hidden=!!id;$("work").hidden=!id;if(id){renderWork();window.scrollTo(0,0)}}
+window.addEventListener("hashchange",route);
+let fromHome=false;
+function openWork(id){if(location.hash!=="#w-"+id){fromHome=!ui.work;location.hash="w-"+id}else route()}
+$("backBtn").onclick=()=>{if(fromHome){fromHome=false;history.back()}else location.hash=""};
+
+/* ホームの操作 */
+$("q").addEventListener("input",()=>{ui.q=$("q").value;render()});
+$("seg").addEventListener("click",e=>{const b=e.target.closest("[data-tab]");if(b){ui.tab=b.dataset.tab;render()}});
+$("tagrow").addEventListener("click",e=>{const b=e.target.closest("[data-ftag]");if(!b)return;const t=b.dataset.ftag;ui.tags=ui.tags.includes(t)?ui.tags.filter(x=>x!==t):[...ui.tags,t];render()});
+document.addEventListener("click",e=>{
+  const o=e.target.closest("[data-open]");if(o){openWork(o.dataset.open);return}
+  const tg=e.target.closest("[data-tag]");if(tg){ui.tags=[tg.dataset.tag];ui.q="";$("q").value="";location.hash="";render();window.scrollTo(0,0);return}
+  if(e.target.closest("[data-new]")){openCut();return}
+  if(e.target.closest("[data-wedit]")){openWorkEdit(ui.work);return}
+  const cp=e.target.closest("[data-copy]");if(cp){const c=S.cuts.find(x=>x.id===cp.dataset.copy);if(!c)return;const w=W(c.work);const t=[w&&w.title,c.ep&&`第${c.ep}話`,c.tc].filter(Boolean).join(" ");(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast("コピーしました："+t),()=>toast(t));return}
+  const ed=e.target.closest("[data-edit]");if(ed){openCut(ed.dataset.edit);return}
+  const dl=e.target.closest("[data-del]");if(dl){const i=S.cuts.findIndex(x=>x.id===dl.dataset.del);if(i<0)return;const [c]=S.cuts.splice(i,1);commit();toast("カットを削除しました",()=>{S.cuts.push(c);commit()});return}
+});
+$("fab").onclick=()=>openCut();
+$("wEditBtn").onclick=()=>openWorkEdit(ui.work);
+
+/* シート */
+function openSheet(id){$(id).hidden=false;document.body.style.overflow="hidden"}
+function closeSheet(id){$(id).hidden=true;if([...document.querySelectorAll(".veil")].every(v=>v.hidden))document.body.style.overflow=""}
+document.querySelectorAll(".veil").forEach(v=>v.addEventListener("click",e=>{if(e.target===v)closeSheet(v.id)}));
+document.addEventListener("keydown",e=>{if(e.key==="Escape")document.querySelectorAll(".veil:not([hidden])").forEach(v=>closeSheet(v.id))});
+
+/* カットの記録 */
+function renderCutWorks(){const q=$("cW").value.trim().toLowerCase();const ws=worksSorted().filter(w=>!q||w.title.toLowerCase().includes(q)).slice(0,8);const exact=S.works.find(w=>w.title.toLowerCase()===q);$("cWs").innerHTML=ws.map(w=>`<button type="button" data-pick="${esc(w.id)}" aria-pressed="${!!exact&&exact.id===w.id}">${esc(w.title)}</button>`).join("")+(q&&!exact?`<span class="hint" style="align-self:center">新しい作品として追加されます</span>`:"")}
+function renderCutTags(){$("cGc").innerHTML=ui.cutTags.map(t=>`<button type="button" data-rm="${esc(t)}" aria-label="${esc(t)}を外す">#${esc(t)}${icon("x").replace('class="i"','class="i" style="width:16px;height:16px"')}</button>`).join("");const q=normTag($("cG").value).toLowerCase();$("cGs").innerHTML=allTags().map(x=>x[0]).filter(t=>!ui.cutTags.includes(t)&&(!q||t.toLowerCase().includes(q))).slice(0,24).map(t=>`<button type="button" data-addt="${esc(t)}">#${esc(t)}</button>`).join("")}
+function lastEp(workId){const c=cutsOf(workId).sort((a,b)=>b.createdAt-a.createdAt)[0];return c?c.ep||"":""}
+function openCut(id){
+  const c=id&&S.cuts.find(x=>x.id===id);ui.editCut=c?c.id:null;
+  $("cutTitle").textContent=c?"カットを編集":"カットを記録";$("cNext").hidden=!!c;
+  const w=c?W(c.work):(ui.work&&W(ui.work));
+  $("cW").value=w?w.title:"";$("cE").value=c?c.ep||"":(w?lastEp(w.id):"");$("cT").value=c?c.tc||"":"";$("cM").value=c?c.memo||"":"";$("cU").value=c?c.url||"":"";$("cMore").open=!!(c&&c.url);$("cG").value="";
+  ui.cutTags=c?[...(c.tags||[])]:[];renderCutWorks();renderCutTags();openSheet("cutSheet");
+  setTimeout(()=>(w?$("cT"):$("cW")).focus(),60);
+}
+$("cW").addEventListener("input",renderCutWorks);
+$("cWs").addEventListener("click",e=>{const b=e.target.closest("[data-pick]");if(!b)return;const w=W(b.dataset.pick);$("cW").value=w.title;if(!$("cE").value)$("cE").value=lastEp(w.id);renderCutWorks();$("cE").focus()});
+function addTag(t){t=normTag(t);if(t&&!ui.cutTags.includes(t))ui.cutTags.push(t);$("cG").value="";renderCutTags()}
+$("cG").addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===","||e.key==="、")&&!e.isComposing){e.preventDefault();if($("cG").value.trim())addTag($("cG").value);else if(e.key==="Enter")$("cM").focus()}else if(e.key==="Backspace"&&!$("cG").value&&ui.cutTags.length){ui.cutTags.pop();renderCutTags()}});
+$("cG").addEventListener("input",()=>{const v=$("cG").value;if(/[\s,、]$/.test(v)&&v.trim())addTag(v);else renderCutTags()});
+$("cG").addEventListener("blur",()=>{if($("cG").value.trim())addTag($("cG").value)});
+$("cGs").addEventListener("click",e=>{const b=e.target.closest("[data-addt]");if(b)addTag(b.dataset.addt)});
+$("cGc").addEventListener("click",e=>{const b=e.target.closest("[data-rm]");if(b){ui.cutTags=ui.cutTags.filter(t=>t!==b.dataset.rm);renderCutTags()}});
+$("cE").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.isComposing){e.preventDefault();$("cT").focus()}});
+$("cW").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.isComposing){e.preventDefault();$("cE").focus()}});
+$("cT").addEventListener("blur",()=>{$("cT").value=normTc($("cT").value)});
+$("cT").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.isComposing){e.preventDefault();$("cT").value=normTc($("cT").value);$("cG").focus()}});
+$("cM").addEventListener("keydown",e=>{if(e.key==="Enter"&&(e.metaKey||e.ctrlKey)){e.preventDefault();saveCut(false)}});
+function saveCut(keep){
+  if($("cG").value.trim())addTag($("cG").value);
+  const title=$("cW").value.trim();if(!title){toast("作品名を入れてください");$("cW").focus();return}
+  const tc=normTc($("cT").value),memo=$("cM").value.trim(),rawU=$("cU").value.trim(),url=https(rawU);
+  if(rawU&&!url){toast("URLは https:// で始まるものを入れてください");return}
+  if(!tc&&!memo&&!ui.cutTags.length){toast("時間・タグ・メモのどれかを入れてください");return}
+  let w=S.works.find(x=>x.title.toLowerCase()===title.toLowerCase());
+  if(!w){w={id:uid(),title,kind:"",url:"",cover:null,createdAt:Date.now(),updatedAt:Date.now()};S.works.push(w)}
+  w.updatedAt=Date.now();
+  const data={work:w.id,ep:$("cE").value.trim(),tc,sec:tc?secs(tc):0,tags:[...ui.cutTags],memo,url};
+  if(ui.editCut){const c=S.cuts.find(x=>x.id===ui.editCut);if(c)Object.assign(c,data)}else S.cuts.push({id:uid(),createdAt:Date.now(),...data});
+  commit();
+  if(keep){$("cT").value="";$("cM").value="";$("cU").value="";$("cMore").open=false;ui.cutTags=[];renderCutWorks();renderCutTags();toast("保存しました。続けてどうぞ");$("cT").focus()}
+  else{closeSheet("cutSheet");toast(ui.editCut?"更新しました":"保存しました");if(!ui.editCut&&ui.work!==w.id)openWork(w.id)}
+}
+$("cutForm").addEventListener("submit",e=>{e.preventDefault();saveCut(false)});
+$("cNext").onclick=()=>saveCut(true);
+
+/* 作品の編集 */
+function coverPreview(){const w=W(ui.editWork);if(!w)return;$("wfCover").innerHTML=tileHTML({...w,title:$("wfT").value||w.title,cover:ui.cover===undefined?w.cover:ui.cover}).replace("data-open","data-x");$("wfImgDel").hidden=!(ui.cover===undefined?w.cover:ui.cover)}
+function openWorkEdit(id){const w=W(id);if(!w)return;ui.editWork=id;ui.cover=undefined;$("wfT").value=w.title;$("wfK").value=w.kind||"";$("wfU").value=w.url||"";$("wfDel").textContent="作品とカットを削除";$("wfDel").dataset.armed="";coverPreview();openSheet("workSheet")}
+$("wfT").addEventListener("input",coverPreview);
+$("wfImg").addEventListener("change",()=>{const f=$("wfImg").files[0];if(!f)return;const img=new Image();const url=URL.createObjectURL(f);img.onload=()=>{const cw=360,ch=480,cv=document.createElement("canvas");cv.width=cw;cv.height=ch;const r=Math.max(cw/img.width,ch/img.height),w=img.width*r,h=img.height*r;cv.getContext("2d").drawImage(img,(cw-w)/2,(ch-h)/2,w,h);ui.cover=cv.toDataURL("image/jpeg",.8);URL.revokeObjectURL(url);coverPreview()};img.onerror=()=>toast("画像を読み込めませんでした");img.src=url;$("wfImg").value=""});
+$("wfImgDel").onclick=()=>{ui.cover=null;coverPreview()};
+$("wfCancel").onclick=()=>closeSheet("workSheet");
+$("workForm").addEventListener("submit",e=>{e.preventDefault();const w=W(ui.editWork);if(!w)return;const t=$("wfT").value.trim();if(!t)return;const dup=S.works.find(x=>x.id!==w.id&&x.title.toLowerCase()===t.toLowerCase());if(dup){toast("同じ名前の作品がすでにあります");return}const raw=$("wfU").value.trim(),u=https(raw);if(raw&&!u){toast("URLは https:// で始まるものを入れてください");return}w.title=t;w.kind=$("wfK").value.trim();w.url=u;if(ui.cover!==undefined)w.cover=ui.cover;w.updatedAt=Date.now();commit();closeSheet("workSheet");toast("保存しました")});
+$("wfDel").onclick=()=>{const b=$("wfDel");if(!b.dataset.armed){b.dataset.armed="1";b.textContent=`本当に削除(カット${cutsOf(ui.editWork).length}件も消えます)`;return}const w=W(ui.editWork);if(!w)return;const cs=cutsOf(w.id);S.works=S.works.filter(x=>x.id!==w.id);S.cuts=S.cuts.filter(c=>c.work!==w.id);closeSheet("workSheet");location.hash="";commit();toast("作品を削除しました",()=>{S.works.push(w);S.cuts.push(...cs);commit()})};
+
+/* メニュー */
+$("menuBtn").onclick=()=>{$("helpText").hidden=true;openSheet("menuSheet")};
+$("mHelp").onclick=()=>{$("helpText").hidden=!$("helpText").hidden};
+$("mExport").onclick=()=>{const d=new Date(),n=`cutbook-${d.getFullYear()}${String(d.getMonth()+1).padStart(2,"0")}${String(d.getDate()).padStart(2,"0")}.json`;const blob=new Blob([JSON.stringify({app:KEY,version:1,exportedAt:d.toISOString(),works:S.works,cuts:S.cuts})],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=n;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);toast("書き出しました")};
+$("mImport").addEventListener("change",async()=>{const f=$("mImport").files[0];$("mImport").value="";if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d.works)||!Array.isArray(d.cuts))throw 0;const ok=x=>x&&typeof x==="object"&&typeof x.id==="string";let nw=0,nc=0;d.works.filter(ok).forEach(x=>{const w={id:x.id,title:String(x.title||"無題"),kind:String(x.kind||""),url:https(x.url),cover:typeof x.cover==="string"&&x.cover.startsWith("data:image/")?x.cover:null,createdAt:+x.createdAt||Date.now(),updatedAt:+x.updatedAt||Date.now()};const i=S.works.findIndex(y=>y.id===w.id);if(i>=0)S.works[i]=w;else S.works.push(w);nw++});d.cuts.filter(ok).forEach(x=>{const c={id:x.id,work:String(x.work||""),ep:String(x.ep||""),tc:normTc(x.tc),sec:secs(normTc(x.tc)),tags:Array.isArray(x.tags)?x.tags.map(normTag).filter(Boolean):[],memo:String(x.memo||""),url:https(x.url),createdAt:+x.createdAt||Date.now()};if(!W(c.work))return;const i=S.cuts.findIndex(y=>y.id===c.id);if(i>=0)S.cuts[i]=c;else S.cuts.push(c);nc++});commit();closeSheet("menuSheet");toast(`作品${nw}件・カット${nc}件を読み込みました`)}catch(e){toast("このファイルは読み込めません")}});
+
+/* 起動 */
+(async()=>{const d=await load();if(d&&Array.isArray(d.works)&&Array.isArray(d.cuts))S=d;render();route();try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}})();
+if("serviceWorker" in navigator&&location.protocol==="https:")window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+}
+</script>
+</body>
+</html>
