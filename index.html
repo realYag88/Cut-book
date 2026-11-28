@@ -220,10 +220,10 @@ details.more summary{font-size:13px;font-weight:600;color:var(--sub);margin:14px
     <div class="grab"></div>
     <h3 id="wfH">作品を編集</h3>
     <label class="lab" for="wfT">作品名</label><input class="in" id="wfT" required>
-    <div class="lrow"><span class="lab">種類</span><button type="button" class="tidy" data-tidy="kind">整理</button></div>
+    <div class="lrow"><span class="lab">種類</span><button type="button" class="tidy" data-tidy="kind">編集</button></div>
     <div class="sugg" id="wfKs"></div>
     <div class="addrow" id="wfKa" hidden><input class="in" id="wfKn" placeholder="種類を入力" enterkeyhint="done"><button type="button" class="cta alt" data-addopt="kind">追加</button></div>
-    <div class="lrow"><span class="lab">視聴方法</span><button type="button" class="tidy" data-tidy="via">整理</button></div>
+    <div class="lrow"><span class="lab">視聴方法</span><button type="button" class="tidy" data-tidy="via">編集</button></div>
     <div class="sugg" id="wfVs"></div>
     <div class="addrow" id="wfVa" hidden><input class="in" id="wfVn" placeholder="視聴方法を入力" enterkeyhint="done"><button type="button" class="cta alt" data-addopt="via">追加</button></div>
     <label class="lab" for="wfD">見た日</label><input class="in" id="wfD" type="date">
@@ -296,7 +296,7 @@ const OPT={kind:{pre:["映画","ドラマ","アニメ"],box:"wfKs",inp:"wfKn",ro
 const pick={kind:"",via:"",tidy:{kind:false,via:false}};
 function ensureOpts(){if(!S.opts||typeof S.opts!=="object")S.opts={};let changed=false;["kind","via"].forEach(f=>{if(!Array.isArray(S.opts[f])){S.opts[f]=[...OPT[f].pre];changed=true}S.works.forEach(w=>{const v=(w[f]||"").trim();if(v&&!S.opts[f].includes(v)){S.opts[f].push(v);changed=true}})});return changed}
 const optUsed=(f,v)=>pick[f]===v||S.works.some(w=>w[f]===v);
-function renderOpt(f){ensureOpts();const t=pick.tidy[f];const btns=S.opts[f].map(v=>{if(t){const u=optUsed(f,v);return u?`<button type="button" class="used" disabled title="使用中のため消せません">${esc(v)}</button>`:`<button type="button" class="del" data-delopt="${f}" data-v="${esc(v)}" aria-label="${esc(v)}を消す">${esc(v)}<b>×</b></button>`}return `<button type="button" data-opt="${f}" data-v="${esc(v)}" aria-pressed="${pick[f]===v}">${esc(v)}</button>`}).join("");$(OPT[f].box).innerHTML=btns+(t?"":`<button type="button" class="plus" data-plus="${f}" aria-label="追加">＋</button>`);document.querySelector(`[data-tidy="${f}"]`).textContent=t?"完了":"整理";if(t)$(OPT[f].row).hidden=true}
+function renderOpt(f){ensureOpts();const t=pick.tidy[f];const btns=S.opts[f].map(v=>{if(t){const u=optUsed(f,v);return u?`<button type="button" class="used" disabled title="使用中のため消せません">${esc(v)}</button>`:`<button type="button" class="del" data-delopt="${f}" data-v="${esc(v)}" aria-label="${esc(v)}を消す">${esc(v)}<b>×</b></button>`}return `<button type="button" data-opt="${f}" data-v="${esc(v)}" aria-pressed="${pick[f]===v}">${esc(v)}</button>`}).join("");$(OPT[f].box).innerHTML=btns+(t?"":`<button type="button" class="plus" data-plus="${f}" aria-label="追加">＋</button>`);document.querySelector(`[data-tidy="${f}"]`).textContent=t?"完了":"編集";if(t)$(OPT[f].row).hidden=true}
 function addOpt(f){const i=$(OPT[f].inp),v=i.value.trim().slice(0,30);if(!v)return;ensureOpts();if(!S.opts[f].includes(v))S.opts[f].push(v);pick[f]=v;i.value="";$(OPT[f].row).hidden=true;persist();renderOpt(f)}
 const SORTS=[["recent","更新順"],["added","登録順"],["title","作品名"],["watched","見た日"]];
 const fmtDay=d=>d?d.replace(/^(\d+)-0?(\d+)-0?(\d+)$/,"$1/$2/$3"):"";
